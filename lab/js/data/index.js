@@ -1,10 +1,10 @@
-import { LANGUAGE } from './t-language.js';
-import { SKILLS } from './t-skills.js';
-import { LEARNING } from './t-learning.js';
-import { ASSESS } from './t-assess.js';
-import { DESIGN } from './t-design.js';
-import { EXTRA } from './t-extra.js';
-import { REFS } from './refs.js';
+import { LANGUAGE } from './t-language.js?v=20261205a';
+import { SKILLS } from './t-skills.js?v=20261205a';
+import { LEARNING } from './t-learning.js?v=20261205a';
+import { ASSESS } from './t-assess.js?v=20261205a';
+import { DESIGN } from './t-design.js?v=20261205a';
+import { EXTRA } from './t-extra.js?v=20261205a';
+import { REFS } from './refs.js?v=20261205a';
 
 export const AREAS = [
   { id: 'grammar',   name: 'Grammar',               icon: '◆', c: '#5b8cff', group: 'Language systems', blurb: 'How English builds meaning: tense, aspect, modality, clauses, and how to analyse and teach them.' },

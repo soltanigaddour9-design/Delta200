@@ -1,13 +1,13 @@
-import { AREAS, TOPICS, areaById, topicById, topicsOf, SCHOLARS, scholarById, scholarSlug } from './data/index.js';
-import { QUALS, qualById } from './data/quals.js';
-import { GLOSSARY } from './data/glossary.js';
-import { renderViz } from './viz.js';
-import { GAMES, mountGame } from './games.js';
-import { ieltsRoutes, IELTS_NAV, ieltsNavKey, ieltsSearch } from './ielts.js';
-import { dayLabel as ieltsDayLabel } from './studymap.js';
-import { setWorld } from './fx.js';
-import { initClaude } from './claude.js';
-import { S, save, resetAll, recordRecall, topicStage, dueTopics, nextDueLabel, mastery, streak, level, addXP, touchDay, saveQuiz, bestScore, cardsDue } from './store.js';
+import { AREAS, TOPICS, areaById, topicById, topicsOf, SCHOLARS, scholarById, scholarSlug } from './data/index.js?v=20261205a';
+import { QUALS, qualById } from './data/quals.js?v=20261205a';
+import { GLOSSARY } from './data/glossary.js?v=20261205a';
+import { renderViz } from './viz.js?v=20261205a';
+import { GAMES, mountGame } from './games.js?v=20261205a';
+import { ieltsRoutes, IELTS_NAV, ieltsNavKey, ieltsSearch } from './ielts.js?v=20261205a';
+import { dayLabel as ieltsDayLabel } from './studymap.js?v=20261205a';
+import { setWorld } from './fx.js?v=20261205a';
+import { initClaude } from './claude.js?v=20261205a';
+import { S, save, resetAll, recordRecall, topicStage, dueTopics, nextDueLabel, mastery, streak, level, addXP, touchDay, saveQuiz, bestScore, cardsDue } from './store.js?v=20261205a';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

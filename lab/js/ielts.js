@@ -2,11 +2,11 @@
 import { IELTS_SECTIONS, COLOUR_CODE, WRITING_CRITERIA, SPEAKING_CRITERIA, EXAM_FACTS, VIP_LOOP, VIP_LINKS,
   TASK1_PLAN, TASK1_SHAPE, TASK1_BUDGET, TASK1_TYPES, SIX_MIN_PLAN, TASK2_SHAPE, PEEL, TASK2_TYPES, T2_PROMPTS, T2_TYPE_NAMES,
   SPEAK_DIAGNOSIS, FRAMES, FRAME_DECIDER, SPEAK_TIMES, SPEAK_QUESTIONS, VOCAB_TRUTH, VOCAB, OVERUSED,
-  PARAGRAPHS, PICK_TWO, OVERVIEW_Q, OVERVIEW_WHY, GROUP_IT, PRECISION, UPGRADE, REGISTER, ERRORS } from './data/ielts.js';
-import { S, save, addXP, bestScore } from './store.js';
-import { MODULES, SKILLS } from './data/plan.js';
-import { CL, hasClaude, askJSON, claudeError, copyForClaude, speakingPrompt, makeDictation, canDictate, speak as cspeak, stopSpeaking, getState as gState } from './claude.js';
-import { initStudy, todayView, mapView, markView, quickCheck, saveSpeakingMark, resultHTML } from './studymap.js';
+  PARAGRAPHS, PICK_TWO, OVERVIEW_Q, OVERVIEW_WHY, GROUP_IT, PRECISION, UPGRADE, REGISTER, ERRORS } from './data/ielts.js?v=20261205a';
+import { S, save, addXP, bestScore } from './store.js?v=20261205a';
+import { MODULES, SKILLS } from './data/plan.js?v=20261205a';
+import { CL, hasClaude, askJSON, claudeError, copyForClaude, speakingPrompt, makeDictation, canDictate, speak as cspeak, stopSpeaking, getState as gState } from './claude.js?v=20261205a';
+import { initStudy, todayView, mapView, markView, quickCheck, saveSpeakingMark, resultHTML } from './studymap.js?v=20261205a';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

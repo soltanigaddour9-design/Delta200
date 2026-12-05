@@ -1,7 +1,7 @@
-import { GLOSSARY } from './data/glossary.js';
-import { AREAS, TOPICS, areaById, topicById, SCHOLARS } from './data/index.js';
-import { SORT_SETS, ORDER_SETS, ERROR_ITEMS, ERROR_TYPES, TEST_ITEMS, TEST_TYPES, PHON_ITEMS, IPA_KEYS } from './data/gamedata.js';
-import { S, gradeCard, cardState, cardsDue, bestScore, addXP, recordRecall, nextDueLabel, dueTopics } from './store.js';
+import { GLOSSARY } from './data/glossary.js?v=20261205a';
+import { AREAS, TOPICS, areaById, topicById, SCHOLARS } from './data/index.js?v=20261205a';
+import { SORT_SETS, ORDER_SETS, ERROR_ITEMS, ERROR_TYPES, TEST_ITEMS, TEST_TYPES, PHON_ITEMS, IPA_KEYS } from './data/gamedata.js?v=20261205a';
+import { S, gradeCard, cardState, cardsDue, bestScore, addXP, recordRecall, nextDueLabel, dueTopics } from './store.js?v=20261205a';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };

@@ -1,10 +1,10 @@
 // Study map: the IELTS Advantage plan, a catch-up plan that reflows every day,
 // the Today view, the full map, and the Claude marking desk.
-import { TEST_DATE, MODULES, EVENTS, ORIGINAL, VIP_IMPORT, FIXED, QUEUES, PATTERNS, DEFAULT_MINUTES, SKILLS, STEPS } from './data/plan.js';
-import { TASK1_TYPES, T2_PROMPTS, IELTS_SECTIONS } from './data/ielts.js';
-import { CL, getState, update, onChange, hasClaude, askJSON, claudeError, copyForClaude, writingPrompt, checkPrompt, recallPrompt, quizPrompt, coachPrompt } from './claude.js';
-import { ihero, ititle, chartCard, chartText } from './ielts.js';
-import { addXP } from './store.js';
+import { TEST_DATE, MODULES, EVENTS, ORIGINAL, VIP_IMPORT, FIXED, QUEUES, PATTERNS, DEFAULT_MINUTES, SKILLS, STEPS } from './data/plan.js?v=20261205a';
+import { TASK1_TYPES, T2_PROMPTS, IELTS_SECTIONS } from './data/ielts.js?v=20261205a';
+import { CL, getState, update, onChange, hasClaude, askJSON, claudeError, copyForClaude, writingPrompt, checkPrompt, recallPrompt, quizPrompt, coachPrompt } from './claude.js?v=20261205a';
+import { ihero, ititle, chartCard, chartText } from './ielts.js?v=20261205a';
+import { addXP } from './store.js?v=20261205a';
 
 let X = null;
 let lastCaps = false;
