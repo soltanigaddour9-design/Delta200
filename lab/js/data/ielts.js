@@ -2,7 +2,7 @@
 // All model answers, prompts and chart data are original and invented for practice.
 
 export const IELTS_SECTIONS = [
-  { id: 'today', href: '#/ielts', name: 'Today: your plan for the day', short: 'Today', c: '#ff8a00', sec: 'ielts' },
+  { id: 'today', href: '#/ielts', name: 'Day plan: Day 1 to test day', short: 'Day plan', c: '#ff8a00', sec: 'ielts' },
   { id: 'map', href: '#/ielts/map', name: 'Study map: road to 25 December', short: 'Study map', c: '#b026ff', sec: 'ielts-map' },
   { id: 'task1', href: '#/ielts/task1', name: 'Task 1: graphs and diagrams', short: 'Task 1', c: '#00c2ff', sec: 'ielts-t1' },
   { id: 'task2', href: '#/ielts/task2', name: 'Task 2: essays', short: 'Task 2', c: '#ff3d9a', sec: 'ielts-t2' },

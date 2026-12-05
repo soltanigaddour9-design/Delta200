@@ -26,6 +26,20 @@ const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.get
 const dow = s => new Date(s + 'T12:00:00').getDay();
 const dayName = s => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDay = s => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+export const DEFAULT_START = '2026-12-06';
+export const planStart = (s = getState()) => s.start || DEFAULT_START;
+const diffDays = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+export const dayNo = (d, s = getState()) => diffDays(planStart(s), d) + 1;
+export const studyDays = (s = getState()) => dayNo(addDays(TEST_DATE, -1), s);
+export const firstDay = (s = getState(), t = today()) => (t < planStart(s) ? planStart(s) : t);
+// Short label for the home banner: where you are in the plan
+export function dayLabel() {
+  const s = getState(), t = today(), st = planStart(s);
+  if (t > TEST_DATE) return 'The test is done.';
+  if (t === TEST_DATE) return 'Test day.';
+  if (t < st) return st === addDays(t, 1) ? 'Day 1 starts tomorrow.' : `Day 1 starts ${shortDay(st)}.`;
+  return `Day ${dayNo(t, s)} of ${studyDays(s)}.`;
+}
 export const daysLeft = () => Math.round((new Date(TEST_DATE + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
 const hm = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : `${m} min`;
 
@@ -50,10 +64,11 @@ export function buildPlan(s = getState(), t = today()) {
   const ptr = { W: 0, L: 0, S: 0, R: 0, X: 0 };
   const peek = q => { const a = QUEUES[q]; while (ptr[q] < a.length && (done[a[ptr[q]]] || taken.has(a[ptr[q]]))) ptr[q]++; return a[ptr[q]]; };
   if (t > TEST_DATE) return { days, left: [], skipped: [] };
-  for (let d = t; d <= TEST_DATE; d = addDays(d, 1)) {
+  const from = firstDay(s, t);
+  for (let d = from; d <= TEST_DATE; d = addDays(d, 1)) {
     const w = dow(d), cap0 = d === TEST_DATE ? 0 : (+mins[w] || 0); let cap = cap0; const items = [];
-    if (d === t) Object.entries(done).filter(([, at]) => at === t).forEach(([id]) => { const f = info(id); if (f) { items.push(id); cap -= f.mins; taken.add(id); } });
-    FIXED.filter(([fd, id]) => !done[id] && !taken.has(id) && (fd === d || (d === t && fd < t))).forEach(([, id]) => { items.push(id); cap -= EVENTS[id].mins; taken.add(id); });
+    if (d === from) Object.entries(done).filter(([, at]) => at === t).forEach(([id]) => { const f = info(id); if (f) { items.push(id); cap -= f.mins; taken.add(id); } });
+    FIXED.filter(([fd, id]) => !done[id] && !taken.has(id) && (fd === d || (d === from && fd < from))).forEach(([, id]) => { items.push(id); cap -= EVENTS[id].mins; taken.add(id); });
     if (d !== TEST_DATE) {
       let lastW = null;
       for (const slot of PATTERNS[w]) {
@@ -142,32 +157,34 @@ function ring(pct, label, c = 'var(--cut)') {
 
 /* ================================ TODAY ================================ */
 export function todayView() {
-  X.setSection('ielts'); X.crumbs([['Home', '#/'], ['IELTS: Today', '#/ielts']]);
+  X.setSection('ielts'); X.crumbs([['Home', '#/'], ['IELTS: Day plan', '#/ielts']]);
   const s = getState(), t = today(), dl = daysLeft(), plan = buildPlan(s, t), day = plan.days[0], tom = plan.days[1];
+  const st = planStart(s), early = t < st, n = day ? dayNo(day.d, s) : 0, total = studyDays(s), isTest = day && day.d === TEST_DATE;
+  const dLabel = d => d.d === TEST_DATE ? 'Test day' : `Day ${dayNo(d.d, s)}`;
   const pr = progress(s), pct = pr.planned ? pr.plannedDone / pr.planned : 0;
   const items = day ? day.items : [], doneN = items.filter(id => s.done[id]).length;
   const first = items.find(id => !s.done[id]), ff = first && info(first);
-  const orig = ORIGINAL.flatMap(w => w.days).find(d => d[0] === t);
+  const orig = day && ORIGINAL.flatMap(w => w.days).find(d => d[0] === day.d);
   const bars = ['T1', 'T2', 'L', 'S', 'R', 'FB'].map(k => { const b = pr.by[k]; return `<div class="sbar2" style="--k:${SKILLS[k].c}"><span>${SKILLS[k].name}</span><i><b style="width:${b.all ? b.done / b.all * 100 : 0}%"></b></i><em>${b.done}/${b.all}</em></div>`; }).join('');
-  X.view.innerHTML = `<section class="ihero hero-morph today-hero"><div class="ih-copy"><div class="ieyebrow">${esc(dayName(t))} · IELTS Academic</div>
-      <h1>${dl > 0 ? `<span class="count">${dl}</span> days <em>to test day</em>` : dl === 0 ? 'Test day. <em>Trust the system.</em>' : 'The test is <em>done</em>.'}</h1>
-      <p class="ilead">${dl > 0 ? `Friday 25 December. Today you have ${items.length} task${items.length === 1 ? '' : 's'}${day ? ` (about ${hm(day.used > 0 ? day.used : items.reduce((a, id) => a + (info(id)?.mins || 0), 0))})` : ''}. Do them in order. Tick each one.` : 'Log your result in the Marking desk notes and rest.'}</p>
-      ${ff ? `<a class="ibtn lg" href="#today-list">Start: ${esc(ff.title.length > 54 ? ff.title.slice(0, 52) + '...' : ff.title)} <span>→</span></a>` : items.length ? '<span class="ichip">Everything for today is done ✓</span>' : ''}</div>
+  X.view.innerHTML = `<section class="ihero hero-morph today-hero"><div class="ih-copy"><div class="ieyebrow">${dl < 0 ? 'IELTS Academic' : isTest ? 'Friday 25 December · IELTS Academic' : `${early ? 'Starts ' : ''}${esc(dayName(day.d))} · IELTS Academic`}</div>
+      <h1>${dl < 0 ? 'The test is <em>done</em>.' : isTest ? 'Test day. <em>Trust the system.</em>' : early ? `<span class="count">Day 1</span> <em>${st === addDays(t, 1) ? 'starts tomorrow' : 'starts ' + esc(shortDay(st))}</em>` : `<span class="count">Day ${n}</span> <em>of ${total}</em>`}</h1>
+      <p class="ilead">${dl < 0 ? 'Log your result in the Marking desk notes and rest.' : isTest ? 'No new study today. Breakfast, the red list once, then go.' : `${early ? `${total} study days, then the test on Friday 25 December (${dl} days away). Day 1 has` : `${dl} day${dl === 1 ? '' : 's'} to the test on Friday 25 December. Day ${n} has`} ${items.length} task${items.length === 1 ? '' : 's'} (about ${hm(items.reduce((a, id) => a + (info(id)?.mins || 0), 0))}). ${early ? 'Look through them now; tick anything you do early.' : 'Do them in order. Tick each one.'}`}</p>
+      ${ff ? `<a class="ibtn lg" href="#today-list">Start: ${esc(ff.title.length > 54 ? ff.title.slice(0, 52) + '...' : ff.title)} <span>→</span></a>` : items.length ? `<span class="ichip">Everything for Day ${n} is done ✓</span>` : ''}</div>
     <div class="ih-side today-side">${ring(pct, 'of the plan')}<div class="bars2">${bars}</div></div></section>
-  <div class="status-strip"><span class="dot"></span><p>${esc(VIP_IMPORT.note)} The original plan assumed Weeks 1 to 7 were done, so from today your list comes from a <b>catch-up plan</b> that fits the days left and reflows if you miss a day.</p><a href="#/ielts/map">See the map →</a></div>
-  ${ititle(`Today <small>${doneN}/${items.length} done</small>`, 'Watch, quiz, recall, use: the order your profile says works. Tap the circle when a task is done.', '<a class="ibtn ghost sm" href="#/ielts/map" data-morph>Full study map</a>')}
-  <div class="tlist" id="today-list">${items.length ? items.map(id => taskCard(id)).join('') : '<div class="ipanel">Nothing planned for today.</div>'}</div>
-  ${orig ? `<details class="orig-note"><summary>What the original IELTS Advantage plan says for today</summary><p>${orig[2].map(id => esc((info(id.startsWith('rw:') ? id + '@' + t : id) || { title: id }).title)).join(' · ')}</p><p class="muted">It assumes the earlier weeks are finished. Your catch-up list above replaces it.</p></details>` : ''}
+  <div class="status-strip"><span class="dot"></span><p>${esc(VIP_IMPORT.note)} The original plan assumed Weeks 1 to 7 were done, so your list comes from a <b>catch-up plan</b> that starts on Day 1 (${esc(shortDay(st))}), fits the days left and reflows if you miss a day.</p><a href="#/ielts/map">See the map →</a></div>
+  ${ititle(day ? `${dLabel(day)} <small>${esc(shortDay(day.d))} · ${doneN}/${items.length} done</small>` : 'Plan', 'Watch, quiz, recall, use: the order your profile says works. Tap the circle when a task is done.', '<a class="ibtn ghost sm" href="#/ielts/map" data-morph>Full study map</a>')}
+  <div class="tlist" id="today-list">${items.length ? items.map(id => taskCard(id)).join('') : '<div class="ipanel">Nothing planned for this day.</div>'}</div>
+  ${orig ? `<details class="orig-note"><summary>What the original IELTS Advantage plan says for this date</summary><p>${orig[2].map(id => esc((info(id.startsWith('rw:') ? id + '@' + day.d : id) || { title: id }).title)).join(' · ')}</p><p class="muted">It assumes the earlier weeks are finished. Your catch-up list above replaces it.</p></details>` : ''}
   ${ititle('Ask Claude', 'Honest advice from your live progress: what to do, the biggest risk, and what to cut.')}
-  <div class="ipanel coach"><div class="row">${hasClaude() ? '<button class="ibtn" id="coachGo">Ask Claude for today\'s advice</button>' : '<button class="ibtn" id="coachCopy">Copy my progress for Claude</button><a class="ibtn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a><span class="muted">Live answers work inside the claude.ai version of this site.</span>'}</div><div id="coachOut"></div></div>
-  ${tom ? `${ititle(`Tomorrow <small>${esc(shortDay(tom.d))}</small>`)}<div class="tlist">${tom.items.map(id => taskCard(id, { compact: true })).join('')}</div>` : ''}
+  <div class="ipanel coach"><div class="row">${hasClaude() ? `<button class="ibtn" id="coachGo">Ask Claude for advice on Day ${n || 1}</button>` : '<button class="ibtn" id="coachCopy">Copy my progress for Claude</button><a class="ibtn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a><span class="muted">Live answers work inside the claude.ai version of this site.</span>'}</div><div id="coachOut"></div></div>
+  ${tom ? `${ititle(`${dLabel(tom)} <small>${esc(shortDay(tom.d))}</small>`)}<div class="tlist">${tom.items.map(id => taskCard(id, { compact: true })).join('')}</div>` : ''}
   ${ititle('Sections')}<div class="doors2">${IELTS_SECTIONS.filter(x => x.id !== 'today').map(x => `<a href="${x.href}" style="--k:${x.c}" data-morph><b>${esc(x.short)}</b><span>${esc(x.name)}</span></a>`).join('')}</div>`;
   bindCards(X.view, () => keepScroll(todayView));
   const summary = () => {
     const st = getState(), p = progress(st), dd = buildPlan(st).days[0];
     const marks = st.marks.filter(m => m.result).slice(-5).map(m => `${m.at.slice(0, 10)} ${m.task} band ${m.result.overall}${m.vip && m.vip.band ? ' (VIP ' + m.vip.band + ')' : ''}`).join('; ') || 'none yet';
     const errs = Object.entries(redList(st)).slice(0, 5).map(([k, v]) => `${k} x${v.n}`).join(', ') || 'none logged';
-    return `Today: ${t}. Days to test: ${daysLeft()}.\nModules done: ${Object.entries(p.by).map(([k, v]) => `${(SKILLS[k] || { name: k }).name} ${v.done}/${v.all}`).join(', ')}.\nToday's list: ${(dd ? dd.items : []).map(id => (info(id) || { title: id }).title + (st.done[id] ? ' (done)' : '')).join('; ')}.\nRecent marks: ${marks}.\nRecurring errors: ${errs}.\nOfficial results July 2026 (General): W 7.0, S 8.0, L 7.0, R 7.5 or 8.0.`;
+    return `Today's date: ${t}. The plan starts ${st} (Day 1); he is on ${early ? 'the day before Day 1' : 'Day ' + n + ' of ' + total}. Days to test: ${daysLeft()}.\nModules done: ${Object.entries(p.by).map(([k, v]) => `${(SKILLS[k] || { name: k }).name} ${v.done}/${v.all}`).join(', ')}.\nCurrent plan day's list: ${(dd ? dd.items : []).map(id => (info(id) || { title: id }).title + (st.done[id] ? ' (done)' : '')).join('; ')}.\nRecent marks: ${marks}.\nRecurring errors: ${errs}.\nOfficial results July 2026 (General): W 7.0, S 8.0, L 7.0, R 7.5 or 8.0.`;
   };
   const go = $('#coachGo');
   if (go) go.onclick = async () => {
@@ -177,7 +194,7 @@ export function todayView() {
   };
   const cp = $('#coachCopy');
   if (cp) cp.onclick = async () => { const ok = await copyForClaude(coachPrompt(summary())); X.toast(ok ? 'Copied. Paste it into Claude.' : 'Copy is blocked here.'); };
-  if (items.length && doneN === items.length && !sessionStorage.getItem('kl-allday-' + t)) { sessionStorage.setItem('kl-allday-' + t, 1); X.confetti(); X.toast('Today is done. Tomorrow is already planned.'); }
+  if (!early && items.length && doneN === items.length && !sessionStorage.getItem('kl-allday-' + t)) { sessionStorage.setItem('kl-allday-' + t, 1); X.confetti(); X.toast(`Day ${n} is done. Day ${n + 1} is already planned.`); }
 }
 
 /* ================================ MAP ================================ */
@@ -185,11 +202,12 @@ let mapTab = 'catch';
 export function mapView() {
   X.setSection('ielts-map'); X.crumbs([['IELTS', '#/ielts'], ['Study map', '#/ielts/map']]);
   const s = getState(), t = today(), plan = buildPlan(s, t), pr = progress(s);
-  const tabs = [['catch', 'My plan from today'], ['orig', 'Original 10-week plan'], ['set', 'Hours per day']];
+  const tabs = [['catch', `My ${studyDays(s)}-day plan`], ['orig', 'Original 10-week plan'], ['set', 'Start day and hours']];
+  const st = planStart(s), from = firstDay(s, t);
   const totalMin = plan.days.reduce((a, d) => a + d.cap, 0), needMin = plan.left.reduce((a, id) => a + MODULES[id].mins, 0);
   X.view.innerHTML = `<section class="ihero hero-morph map-hero"><div class="ih-copy"><div class="ieyebrow">IELTS Advantage roadmap · test ${esc(dayName(TEST_DATE))}</div><h1>The road to <em>25 December</em></h1>
-    <p class="ilead">One ribbon, one day at a time. The catch-up plan puts Writing first, Listening second, keeps Speaking warm and finishes Reading. It rebuilds itself from today every time you open it, so a missed day never becomes a pile.</p>
-    <div class="ichips"><span class="ichip">${daysLeft()} days left</span><span class="ichip">${hm(totalMin)} of study time</span><span class="ichip">${pr.plannedDone}/${pr.planned} planned tasks done</span></div></div>
+    <p class="ilead">One ribbon, one day at a time. The catch-up plan puts Writing first, Listening second, keeps Speaking warm and finishes Reading. Day 1 is ${esc(shortDay(st))}. It rebuilds itself every time you open it, so a missed day never becomes a pile.</p>
+    <div class="ichips"><span class="ichip">${studyDays(s)} study days</span><span class="ichip">${daysLeft()} days to the test</span><span class="ichip">${hm(totalMin)} of study time</span><span class="ichip">${pr.plannedDone}/${pr.planned} planned tasks done</span></div></div>
     <div class="ih-side">${ring(pr.planned ? pr.plannedDone / pr.planned : 0, 'done')}</div></section>
   <div class="segtabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${mapTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div id="mapBody"></div>`;
@@ -197,11 +215,11 @@ export function mapView() {
   const body = $('#mapBody');
   if (mapTab === 'catch') {
     body.innerHTML = `<div class="legend2">${Object.entries(SKILLS).filter(([k]) => !['P', 'G', 'V'].includes(k) || true).map(([k, v]) => `<span style="--k:${v.c}">${esc(v.name)}</span>`).join('')}</div>
-      <div class="ribbon">${plan.days.map(d => `<section class="rday ${d.d === t ? 'now' : ''} ${d.d === TEST_DATE ? 'test' : ''}"><div class="rnode"><b>${new Date(d.d + 'T12:00:00').getDate()}</b><span>${new Date(d.d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' })}</span></div>
-        <div class="rcard"><div class="rhead"><h4>${d.d === t ? 'Today · ' : ''}${esc(dayName(d.d))}</h4><span>${d.d === TEST_DATE ? 'Test day' : `${hm(d.items.reduce((a, id) => a + (info(id)?.mins || 0), 0))} of ${hm(d.cap)}`}</span></div>
+      <div class="ribbon">${plan.days.map(d => `<section class="rday ${d.d === from ? 'now' : ''} ${d.d === TEST_DATE ? 'test' : ''}"><div class="rnode">${d.d === TEST_DATE ? '<span>Test</span><b>25</b>' : `<span>Day</span><b>${dayNo(d.d, s)}</b>`}</div>
+        <div class="rcard"><div class="rhead"><h4>${d.d === TEST_DATE ? 'Test day' : 'Day ' + dayNo(d.d, s)} <small>${esc(dayName(d.d))}${d.d === from && from === t ? ' · today' : ''}</small></h4><span>${d.d === TEST_DATE ? 'Test day' : `${hm(d.items.reduce((a, id) => a + (info(id)?.mins || 0), 0))} of ${hm(d.cap)}`}</span></div>
         <div class="rchips">${d.items.map(id => { const f = info(id); return f ? `<button class="rchip ${s.done[id] ? 'done' : ''}" style="--k:${skillOf(f.skill).c}" data-tick="${esc(id)}" title="Tap to tick">${s.done[id] ? '✓ ' : ''}${esc(f.title.replace(/^(Task [12]( Academic)?|Listening|Reading|Speaking|Grammar|Vocabulary Builder|Pronunciation): /, ''))}<small>${hm(f.mins)}</small></button>` : ''; }).join('')}</div></div></section>`).join('')}</div>
       ${plan.left.length ? `${ititle('Will not fit before the test', `About ${hm(needMin)} of modules that the days left cannot hold. Do them only if you get ahead, or raise your hours per day.`)}<div class="ipanel leftover">${plan.left.map(id => `<span style="--k:${skillOf(MODULES[id].s).c}">${esc(MODULES[id].t)}</span>`).join('')}</div>` : ''}
-      ${ititle('Left out on purpose', 'These are in the original plan, but with 20 days left they add the least to your score. Speaking is already 8.0, so the pronunciation course and the topic-vocabulary lessons wait until after the test.')}
+      ${ititle('Left out on purpose', `These are in the original plan, but with ${daysLeft()} days left they add the least to your score. Speaking is already 8.0, so the pronunciation course and the topic-vocabulary lessons wait until after the test.`)}
       <div class="ipanel leftover dim">${plan.skipped.map(id => `<span style="--k:${skillOf(MODULES[id].s).c}">${esc(MODULES[id].t)}</span>`).join('')}</div>`;
   } else if (mapTab === 'orig') {
     const cur = ORIGINAL.find(w => t >= w.from && t <= w.to) || ORIGINAL[0];
@@ -210,12 +228,12 @@ export function mapView() {
       <p class="checkpoint">Checkpoint: ${esc(w.end)}</p></details>`).join('');
   } else {
     const mins = s.mins || DEFAULT_MINUTES, names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    body.innerHTML = `<div class="ipanel"><p>Set the time you can really give each day. Be honest: a plan you can keep beats a plan that looks heroic. Friday and Saturday are your weekend; Thursday is kept light as your recovery day.</p>
+    body.innerHTML = `<div class="ipanel"><label class="lbl">Day 1 of my plan</label><input type="date" id="startDay" value="${esc(st)}" min="${esc(t)}" max="${esc(addDays(TEST_DATE, -1))}" style="max-width:220px"><p class="muted" style="margin:6px 0 16px">Fixed dates stay fixed: the VIP feedback submissions keep their 96-hour gaps and the test stays on 25 December. Everything else moves.</p><p>Set the time you can really give each day. Be honest: a plan you can keep beats a plan that looks heroic. Friday and Saturday are your weekend; Thursday is kept light as your recovery day.</p>
       <div class="mins">${names.map((n, i) => `<label><span>${n}</span><input type="range" min="0" max="360" step="15" value="${mins[i]}" data-day="${i}"><b>${hm(+mins[i])}</b></label>`).join('')}</div>
       <div class="row"><button class="ibtn" id="saveMins">Save and rebuild my plan</button><button class="ibtn ghost" id="resetMins">Reset</button></div></div>`;
     $$('[data-day]').forEach(r => r.oninput = () => { r.nextElementSibling.textContent = hm(+r.value); });
-    $('#saveMins').onclick = () => { const m = {}; $$('[data-day]').forEach(r => m[r.dataset.day] = +r.value); update(st => { st.mins = m; }); X.toast('Plan rebuilt.'); mapTab = 'catch'; mapView(); };
-    $('#resetMins').onclick = () => { update(st => { st.mins = null; }); mapView(); };
+    $('#saveMins').onclick = () => { const m = {}; $$('[data-day]').forEach(r => m[r.dataset.day] = +r.value); const sd = $('#startDay').value; update(st => { st.mins = m; if (/^\d{4}-\d{2}-\d{2}$/.test(sd) && sd < TEST_DATE) st.start = sd; }); X.toast('Plan rebuilt.'); mapTab = 'catch'; mapView(); };
+    $('#resetMins').onclick = () => { update(st => { st.mins = null; st.start = null; }); mapView(); };
   }
   $$('[data-tick]', body).forEach(b => b.onclick = () => { toggle(b.dataset.tick); keepScroll(mapView); });
 }
