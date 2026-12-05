@@ -4,6 +4,9 @@ import { GLOSSARY } from './data/glossary.js';
 import { renderViz } from './viz.js';
 import { GAMES, mountGame } from './games.js';
 import { ieltsRoutes, IELTS_NAV, ieltsNavKey, ieltsSearch } from './ielts.js';
+import { daysLeft as ieltsDaysLeft } from './studymap.js';
+import { setWorld } from './fx.js';
+import { initClaude } from './claude.js';
 import { S, save, resetAll, recordRecall, topicStage, dueTopics, nextDueLabel, mastery, streak, level, addXP, touchDay, saveQuiz, bestScore, cardsDue } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -86,7 +89,7 @@ document.addEventListener('click', e => {
 });
 
 /* ---------------- shared bits ---------------- */
-function setSection(id) { document.body.dataset.section = id; }
+function setSection(id) { document.body.dataset.section = id; setWorld(id); }
 const WAVES = `<svg class="waves" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".45" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><path d="M0,210 C220,120 380,280 620,170 S1000,60 1200,140"/><path d="M0,240 C260,150 420,300 660,200 S1020,90 1200,170"/><path d="M0,180 C200,90 400,250 600,150 S980,40 1200,110"/></svg>`;
 function hero({ eyebrow, title, lead, meta = '', extra = '' }) {
   return `<section class="hero"><span class="depth"></span>${WAVES}<div class="squares"><i></i><i></i><i></i><i></i></div><div class="eyebrow">${esc(eyebrow)}</div><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}${meta ? `<div class="meta">${meta}</div>` : ''}${extra}</section>`;
@@ -163,7 +166,7 @@ function home() {
   </section>
   <div class="strip">${[.12, .3, .55, 1, .2, 1, .55, .3, .12].map(o => `<i style="--o:${o}"></i>`).join('')}</div>
 
-  <a class="ielts-banner rv" href="#/ielts" data-morph><span class="ib-stripes"></span><span class="ib-copy"><small>New · IELTS Academic</small><b>The corridor to 9</b><em>Task 1 graphs, Task 2 essays, speaking frames, C2 vocabulary and 11 purposeful games</em></span><span class="ib-doors"><i style="--c:#ffc21a"></i><i style="--c:#8b5cf6"></i><i style="--c:#23afa9"></i><i style="--c:#f2b705"></i><i style="--c:#ff5a36"></i></span><span class="ib-go">Enter →</span></a>
+  <a class="ielts-banner rv" href="#/ielts" data-morph><span class="ib-stripes"></span><span class="ib-copy"><small>IELTS Academic · test Friday 25 December</small><b>${ieltsDaysLeft()} days. <span class="ib-grad">Today's plan is ready.</span></b><em>Your IELTS Advantage catch-up plan, Claude marking, Task 1, Task 2, speaking frames, C2 words and 11 games</em></span><span class="ib-doors">${IELTS_NAV.map(([, , c]) => `<i style="--c:${c}"></i>`).join('')}</span><span class="ib-go">Open today →</span></a>
   <div class="section-title"><div><h2>Today's mission</h2><p>Four small things. Real effort, visible to you.</p></div></div>
   <div class="grid g4">
     <a class="card link mission rv" style="--c:#d4ff3a" href="${due.length ? `#/topic/${due[0].id}` : '#/progress'}" data-morph><span class="glow"></span><span class="k">Spaced review</span><h3>${due.length ? `${due.length} topic${due.length > 1 ? 's' : ''} due` : 'Nothing due yet'}</h3><p>${due.length ? esc(topicById(due[0].id)?.title || '') : 'Learn a topic and the app brings it back on day 2, 5, 12 and 30.'}</p><span class="go arrow">Go </span></a>
@@ -507,6 +510,7 @@ function setupSearch() {
 
 /* ---------------- boot ---------------- */
 buildNav(); setupSearch();
+initClaude();
 { let raf = 0; addEventListener('pointermove', e => { if (raf) return; raf = requestAnimationFrame(() => { document.body.style.setProperty('--px', e.clientX + 'px'); document.body.style.setProperty('--py', e.clientY + 'px'); raf = 0; }); }, { passive: true }); }
 $('#menuBtn').addEventListener('click', () => document.body.classList.toggle('menu-open'));
 view.addEventListener('click', () => document.body.classList.remove('menu-open'));

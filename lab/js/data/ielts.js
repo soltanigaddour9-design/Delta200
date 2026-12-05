@@ -2,12 +2,14 @@
 // All model answers, prompts and chart data are original and invented for practice.
 
 export const IELTS_SECTIONS = [
-  { id: 'hub', href: '#/ielts', name: 'IELTS corridor', short: 'Start here', c: '#2f5bea', sec: 'ielts' },
-  { id: 'task1', href: '#/ielts/task1', name: 'Task 1: graphs and diagrams', short: 'Task 1', c: '#ffc21a', sec: 'ielts-t1' },
-  { id: 'task2', href: '#/ielts/task2', name: 'Task 2: essays', short: 'Task 2', c: '#8b5cf6', sec: 'ielts-t2' },
-  { id: 'speaking', href: '#/ielts/speaking', name: 'Speaking: organise your ideas', short: 'Speaking', c: '#23afa9', sec: 'ielts-sp' },
-  { id: 'vocab', href: '#/ielts/vocab', name: 'C2 vocabulary', short: 'C2 words', c: '#f2b705', sec: 'ielts-voc' },
-  { id: 'play', href: '#/ielts/play', name: 'IELTS practice games', short: 'Games', c: '#ff5a36', sec: 'ielts-play' }
+  { id: 'today', href: '#/ielts', name: 'Today: your plan for the day', short: 'Today', c: '#ff8a00', sec: 'ielts' },
+  { id: 'map', href: '#/ielts/map', name: 'Study map: road to 25 December', short: 'Study map', c: '#b026ff', sec: 'ielts-map' },
+  { id: 'task1', href: '#/ielts/task1', name: 'Task 1: graphs and diagrams', short: 'Task 1', c: '#00c2ff', sec: 'ielts-t1' },
+  { id: 'task2', href: '#/ielts/task2', name: 'Task 2: essays', short: 'Task 2', c: '#ff3d9a', sec: 'ielts-t2' },
+  { id: 'speaking', href: '#/ielts/speaking', name: 'Speaking: organise your ideas', short: 'Speaking', c: '#ff2a2a', sec: 'ielts-sp' },
+  { id: 'vocab', href: '#/ielts/vocab', name: 'C2 vocabulary', short: 'C2 words', c: '#2b6bff', sec: 'ielts-voc' },
+  { id: 'mark', href: '#/ielts/mark', name: 'Marking desk: Claude marks your work', short: 'Marking', c: '#5c6370', sec: 'ielts-mark' },
+  { id: 'play', href: '#/ielts/play', name: 'IELTS practice games', short: 'Games', c: '#19f5a8', sec: 'ielts-play' }
 ];
 
 /* The colour code from your profile: fixed meanings, everywhere */

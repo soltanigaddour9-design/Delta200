@@ -4,6 +4,9 @@ import { IELTS_SECTIONS, COLOUR_CODE, WRITING_CRITERIA, SPEAKING_CRITERIA, EXAM_
   SPEAK_DIAGNOSIS, FRAMES, FRAME_DECIDER, SPEAK_TIMES, SPEAK_QUESTIONS, VOCAB_TRUTH, VOCAB, OVERUSED,
   PARAGRAPHS, PICK_TWO, OVERVIEW_Q, OVERVIEW_WHY, GROUP_IT, PRECISION, UPGRADE, REGISTER, ERRORS } from './data/ielts.js';
 import { S, save, addXP, bestScore } from './store.js';
+import { MODULES, SKILLS } from './data/plan.js';
+import { CL, hasClaude, askJSON, claudeError, copyForClaude, speakingPrompt, makeDictation, canDictate, speak as cspeak, stopSpeaking, getState as gState } from './claude.js';
+import { initStudy, todayView, mapView, markView, quickCheck, saveSpeakingMark, resultHTML } from './studymap.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -32,83 +35,21 @@ export const IELTS_GAMES = [
   { id: 'frames', name: 'Frame Trainer', area: 'Speaking', trains: 'Fluency and Coherence', icon: '🎙', why: 'You speak on intuition with no time control. Pick the frame in one second, then speak to a visual timer.' }
 ];
 
-/* ======================= illustrations (original paper-cut SVG) ======================= */
-const SHADOW = id => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".28"/></filter>`;
-function artCorridor() {
-  const slats = Array.from({ length: 15 }, (_, i) => { const x = i * (400 / 14); const xi = 172 + i * (56 / 14); return `<polygon points="${x},0 ${x + 13},0 ${xi + 2},118 ${xi},118" fill="${i % 2 ? '#1a1406' : '#d7a14a'}" opacity="${i % 2 ? 1 : .9}"/>`; }).join('');
-  const ribsL = Array.from({ length: 13 }, (_, i) => { const y = i * 25; const t = y / 300; return `<line x1="0" y1="${y}" x2="172" y2="${118 + t * 82}" stroke="#4f78ff" stroke-width="1.2" opacity=".55"/>`; }).join('');
-  const ribsR = Array.from({ length: 13 }, (_, i) => { const y = i * 25; const t = y / 300; return `<line x1="400" y1="${y}" x2="228" y2="${118 + t * 82}" stroke="#4f78ff" stroke-width="1.2" opacity=".55"/>`; }).join('');
-  const vL = Array.from({ length: 9 }, (_, i) => { const x = i * 19; const t = x / 172; return `<line x1="${x}" y1="${t * 118}" x2="${x}" y2="${300 - t * 100}" stroke="#0e1f63" stroke-width="2" opacity=".55"/>`; }).join('');
-  const vR = Array.from({ length: 9 }, (_, i) => { const x = 400 - i * 19; const t = (400 - x) / 172; return `<line x1="${x}" y1="${t * 118}" x2="${x}" y2="${300 - t * 100}" stroke="#0e1f63" stroke-width="2" opacity=".55"/>`; }).join('');
-  return `<svg class="iart" viewBox="0 0 400 300" aria-hidden="true"><defs>${SHADOW('ic1')}<linearGradient id="door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf7a"/><stop offset=".6" stop-color="#ff6a3d"/><stop offset="1" stop-color="#b8341e"/></linearGradient><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1d3fb0"/><stop offset="1" stop-color="#c98a3a"/></linearGradient></defs>
-    <polygon points="0,0 400,0 228,118 172,118" fill="#0f0b03"/>${slats}
-    <polygon points="0,0 172,118 172,200 0,300" fill="#1f45c8"/>${vL}${ribsL}
-    <polygon points="400,0 228,118 228,200 400,300" fill="#2550dc"/>${vR}${ribsR}
-    <polygon points="0,300 400,300 228,200 172,200" fill="url(#fl)"/>
-    <g opacity=".35" stroke="#0a1a55">${Array.from({ length: 8 }, (_, i) => `<line x1="${i * 57}" y1="300" x2="${172 + i * 8}" y2="200"/>`).join('')}${Array.from({ length: 5 }, (_, i) => { const y = 210 + i * 20; const t = (y - 200) / 100; return `<line x1="${172 - t * 172}" y1="${y}" x2="${228 + t * 172}" y2="${y}"/>`; }).join('')}</g>
-    <line x1="0" y1="2" x2="172" y2="118" stroke="#ffc46b" stroke-width="3" opacity=".9"/><line x1="400" y1="2" x2="228" y2="118" stroke="#ffc46b" stroke-width="3" opacity=".9"/>
-    <rect x="172" y="118" width="56" height="82" fill="url(#door)"/><rect x="186" y="128" width="28" height="72" fill="#ff8a3d" opacity=".55"/>
-    <polygon points="172,118 162,112 162,206 172,200" fill="#2a1c05" filter="url(#ic1)"/>
-    <g filter="url(#ic1)"><circle cx="70" cy="160" r="9" fill="#ff5a36"/><circle cx="96" cy="150" r="8" fill="#ffc21a"/><circle cx="120" cy="146" r="7" fill="#23afa9"/></g></svg>`;
-}
-function artTask1() {
-  const bars = [[150, 62], [178, 92], [206, 74], [234, 118], [262, 140]];
-  return `<svg class="iart" viewBox="0 0 400 300" aria-hidden="true"><defs>${SHADOW('ic2')}<clipPath id="hole"><path d="M118,96 C118,50 168,30 214,40 C262,50 300,86 300,140 C300,198 258,236 206,238 C150,240 118,204 118,160 Z"/></clipPath></defs>
-    <path d="M70,40 L340,30 L360,270 L60,280 Z" fill="var(--pp3)" filter="url(#ic2)"/>
-    <path d="M118,96 C118,50 168,30 214,40 C262,50 300,86 300,140 C300,198 258,236 206,238 C150,240 118,204 118,160 Z" fill="#0b5f93"/>
-    <g clip-path="url(#hole)"><rect x="100" y="20" width="220" height="240" fill="#0f78b8"/>
-      ${bars.map(([x, h], i) => `<rect x="${x}" y="${230 - h}" width="22" height="${h}" rx="3" fill="${['#7fd3ff', '#4cc0f5', '#21a8ea', '#1694d6', '#0b7ec0'][i]}" filter="url(#ic2)"/>`).join('')}
-      <polyline points="140,190 170,160 198,170 226,120 256,96 290,70" fill="none" stroke="#e9f8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#ic2)"/>
-      ${[[170, 160], [226, 120], [290, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`).join('')}</g>
-    <path d="M118,96 C118,50 168,30 214,40 C262,50 300,86 300,140" fill="none" stroke="var(--pp)" stroke-width="10" filter="url(#ic2)"/>
-    <g filter="url(#ic2)" fill="#1aa3e0"><path d="M84,64 l16,-6 l-4,14 z"/><path d="M60,110 l12,-12 l4,14 z"/><circle cx="96" cy="34" r="6"/><text x="44" y="78" font-family="Zilla Slab, serif" font-weight="700" font-size="26">%</text><path d="M312,40 l18,4 l-10,12 z"/><text x="318" y="92" font-family="Zilla Slab, serif" font-weight="700" font-size="22">↗</text></g></svg>`;
-}
-function artTask2() {
-  const strips = [['Introduction', 70], ['Body 1', 108], ['Body 2', 146], ['Conclusion', 184]];
-  return `<svg class="iart" viewBox="0 0 400 300" aria-hidden="true"><defs>${SHADOW('ic3')}</defs>
-    <path d="M40,250 L360,250 L360,272 L40,272 Z" fill="var(--pp2)"/>
-    <path d="M90,248 C90,248 110,238 200,238 C290,238 310,248 310,248 Z" fill="#1d1238"/>
-    ${strips.map(([t, y], i) => `<g filter="url(#ic3)" transform="rotate(${-6 + i * 3} 200 ${y})"><rect x="${96 + i * 6}" y="${y}" width="${210 - i * 12}" height="30" rx="4" fill="${i === 0 || i === 3 ? '#ff7a21' : '#ffb06b'}"/><text x="${110 + i * 6}" y="${y + 20}" font-family="Zilla Slab, serif" font-weight="700" font-size="14" fill="#2a1450">${t}</text></g>`).join('')}
-    <g filter="url(#ic3)" transform="translate(300 34) rotate(28)"><path d="M0,0 L22,0 L22,70 L11,96 L0,70 Z" fill="#ff7a21"/><path d="M11,60 L11,92" stroke="#2a1450" stroke-width="2.5"/><circle cx="11" cy="58" r="4" fill="#2a1450"/><rect x="-2" y="-22" width="26" height="24" rx="3" fill="#fff3e6"/></g>
-    <g fill="#ffb06b" filter="url(#ic3)"><circle cx="64" cy="58" r="5"/><path d="M48,110 l14,-4 l-6,12 z"/><circle cx="348" cy="150" r="4"/><path d="M76,32 l10,8 l-12,4 z"/></g></svg>`;
-}
-function artSpeaking() {
-  return `<svg class="iart" viewBox="0 0 400 300" aria-hidden="true"><defs>${SHADOW('ic4')}<clipPath id="bub"><path d="M90,60 C90,40 110,30 140,30 L300,30 C326,30 340,44 340,70 L340,170 C340,196 324,206 300,206 L190,206 L140,250 L150,206 L130,206 C104,206 90,194 90,170 Z"/></clipPath></defs>
-    <path d="M90,60 C90,40 110,30 140,30 L300,30 C326,30 340,44 340,70 L340,170 C340,196 324,206 300,206 L190,206 L140,250 L150,206 L130,206 C104,206 90,194 90,170 Z" fill="var(--pp3)" filter="url(#ic4)"/>
-    <g clip-path="url(#bub)">${[150, 120, 92, 66, 42].map((r, i) => `<circle cx="215" cy="230" r="${r}" fill="${['#ff9a8c', '#ff7a6b', '#f2554a', '#e5382b', '#b8231a'][i]}" filter="url(#ic4)"/>`).join('')}</g>
-    ${[['A-R', 40, 70, '#fff'], ['STAR', 32, 150, '#ffd9d4'], ['PPF', 330, 236, '#fff'], ['AREC', 348, 96, '#ffd9d4']].map(([t, x, y, c]) => `<g filter="url(#ic4)" transform="translate(${x} ${y}) rotate(${x > 200 ? 8 : -8})"><rect x="-30" y="-16" width="60" height="32" rx="7" fill="${c}"/><text x="0" y="6" text-anchor="middle" font-family="Zilla Slab, serif" font-weight="700" font-size="15" fill="#08302e">${t}</text></g>`).join('')}</svg>`;
-}
-function artVocab() {
-  const ribs = Array.from({ length: 30 }, (_, i) => { const x = 60 + i * 9.6; const amp = 14 * Math.sin((i / 29) * Math.PI); return `<path d="M${x},30 C${x + amp},100 ${x - amp},170 ${x},240" stroke="${i % 2 ? '#c99300' : '#ffd23f'}" stroke-width="9" fill="none"/>`; }).join('');
-  const chev = Array.from({ length: 10 }, (_, i) => `<path d="M${30 + i * 36},300 L${48 + i * 36},270 L${66 + i * 36},300" fill="none" stroke="${i % 2 ? '#f4f1ea' : '#2a2a2a'}" stroke-width="14"/>`).join('');
-  return `<svg class="iart" viewBox="0 0 400 300" aria-hidden="true"><defs>${SHADOW('ic5')}<linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#7a5600"/><stop offset=".5" stop-color="#ffe07a"/><stop offset="1" stop-color="#7a5600"/></linearGradient></defs>
-    <rect x="44" y="20" width="312" height="230" fill="#0c0c0c" filter="url(#ic5)"/><g opacity=".95">${ribs}</g><rect x="44" y="20" width="312" height="230" fill="url(#gl)" opacity=".18"/>
-    <rect x="44" y="20" width="312" height="230" fill="none" stroke="#2b2b2b" stroke-width="10"/>${chev}
-    ${[['precise', 90, 96], ['natural', 210, 70], ['C2', 300, 160]].map(([t, x, y]) => `<g filter="url(#ic5)"><rect x="${x - 6}" y="${y - 22}" width="${t.length * 13 + 16}" height="32" rx="4" fill="#f4f1ea"/><text x="${x + 2}" y="${y}" font-family="Zilla Slab, serif" font-weight="700" font-size="20" fill="#111">${t}</text></g>`).join('')}</svg>`;
-}
-function artPlay() {
-  return `<svg class="iart" viewBox="0 0 400 300" aria-hidden="true"><defs>${SHADOW('ic6')}</defs>
-    ${Array.from({ length: 16 }, (_, i) => `<rect x="${i * 25}" y="0" width="12" height="300" fill="${i % 2 ? '#1a0e08' : '#e9a23b'}" opacity=".22"/>`).join('')}
-    <g filter="url(#ic6)"><path d="M90,90 h60 a14,14 0 1,1 28,0 h60 v60 a14,14 0 1,0 0,28 v60 h-60 a14,14 0 1,1 -28,0 h-60 z" fill="#ffd23f"/></g>
-    <g filter="url(#ic6)" transform="translate(150 -10) rotate(12 120 120)"><path d="M150,70 h56 a13,13 0 1,1 26,0 h56 v112 h-138 z" fill="#1f3fae"/><text x="196" y="138" font-family="Zilla Slab, serif" font-weight="700" font-size="34" fill="#ffd23f">9</text></g>
-    <g filter="url(#ic6)"><rect x="40" y="200" width="70" height="70" rx="12" fill="#fff" transform="rotate(-12 75 235)"/>${[[60, 220], [90, 250], [75, 235]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#d8432a" transform="rotate(-12 75 235)"/>`).join('')}</g></svg>`;
-}
-const ART = { hub: artCorridor, task1: artTask1, task2: artTask2, speaking: artSpeaking, vocab: artVocab, play: artPlay };
-
 /* ======================= shared UI ======================= */
-function ihero({ sec, eyebrow, title, lead, chips = [], art = true, small = false }) {
-  return `<section class="ihero hero-morph ${small ? 'small' : ''}"><div class="ih-copy"><div class="ieyebrow">${esc(eyebrow)}</div><h1>${title}</h1>${lead ? `<p class="ilead">${lead}</p>` : ''}${chips.length ? `<div class="ichips">${chips.map(c => `<span class="ichip">${esc(c)}</span>`).join('')}</div>` : ''}</div>${art ? `<div class="ih-art">${ART[sec]()}</div>` : ''}</section>`;
+export function ihero({ sec, eyebrow, title, lead, chips = [], small = false, side = '' }) {
+  return `<section class="ihero hero-morph ${small ? 'small' : ''}"><div class="ih-copy"><div class="ieyebrow">${esc(eyebrow)}</div><h1>${title}</h1>${lead ? `<p class="ilead">${lead}</p>` : ''}${chips.length ? `<div class="ichips">${chips.map(c => `<span class="ichip">${esc(c)}</span>`).join('')}</div>` : ''}</div>${side ? `<div class="ih-side">${side}</div>` : ''}</section>`;
 }
-const ititle = (h, p = '', right = '') => `<div class="ititle"><div><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</div>${right}</div>`;
+export function ititle(h, p = '', right = '') { return `<div class="ititle"><div><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</div>${right}</div>`; }
 const ibtn = (href, label, cls = '') => `<a class="ibtn ${cls}" href="${href}" data-morph>${esc(label)}<span>→</span></a>`;
 function colourKey() {
   return `<div class="ckey">${COLOUR_CODE.map(([c, n, m]) => `<span><i style="--k:${c}"></i><b>${n}</b> ${esc(m)}</span>`).join('')}</div>`;
 }
 function vipPanel(key) {
-  const links = VIP_LINKS[key] || [];
-  return `<div class="ipanel vip"><div class="vip-head"><span class="vip-badge">VIP</span><div><h3>Use it with your IELTS Advantage VIP course</h3><p>Same rule as your handbook: watch, quiz, recall, use, all on the same day.</p></div></div>
-    <div class="loop">${VIP_LOOP.map(([k, v], i) => `<div><b>${i + 1}. ${k}</b><span>${esc(v)}</span></div>`).join('')}</div>
-    <ul class="vip-links">${links.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
+  const k = { task1: 'T1', task2: 'T2', speaking: 'S', vocab: 'V' }[key];
+  const mods = Object.values(MODULES).filter(m => m.s === k), st = gState(), n = mods.filter(m => st.done[m.id]).length;
+  return `<div class="ipanel vip"><div class="vip-head"><span class="vip-badge">VIP</span><div><h3>Your IELTS Advantage modules for this section · ${n}/${mods.length} done</h3><p>Watch once at 1.25x, do the quiz, recall here in 3 minutes, then use it. The Today page schedules them for you.</p></div><a class="ibtn sm" href="#/ielts" data-morph>Today's list</a></div>
+    <div class="loop">${VIP_LOOP.map(([a, b], i) => `<div><b>${i + 1}. ${a}</b><span>${esc(b)}</span></div>`).join('')}</div>
+    <div class="vmods">${mods.map(m => `<a href="${esc(m.u)}" target="_blank" rel="noopener" class="${st.done[m.id] ? 'done' : ''}"><i>${st.done[m.id] ? '✓' : ''}</i>${esc(m.t.replace(/^[^:]+: /, ''))}<small>${m.mins} min</small></a>`).join('')}</div></div>`;
 }
 function criteriaCards(list) {
   return `<div class="igrid g4">${list.map(c => `<div class="ipanel crit"><span class="ck">${esc(c.k)}</span><h4>${esc(c.name)}</h4><p><b>Band 9:</b> ${esc(c.nine)}</p><p class="yourisk">${esc(c.you)}</p></div>`).join('')}</div>`;
@@ -161,33 +102,26 @@ function chartHTML(t) {
   if (c.type === 'map') return `<div class="maps">${c.panels.map(([title, items]) => `<figure><figcaption>${esc(title)}</figcaption><svg viewBox="0 0 100 100" class="map">${items.map(([k, x, y, w, h, lab]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k === 'road' ? 0 : 2}" class="mk ${k}"/>${lab ? `<text x="${x + w / 2}" y="${y + h / 2 + 1.6}" text-anchor="middle" class="ml">${esc(lab)}</text>` : ''}`).join('')}<text x="94" y="7" class="ml" text-anchor="middle">N ↑</text></svg></figure>`).join('')}</div>`;
   return '';
 }
-function chartCard(t, withPrompt = true) {
+export function chartText(t) {
+  const c = t.chart;
+  if (c.type === 'line' || c.type === 'bar') return `${c.unit ? 'Unit: ' + c.unit + '. ' : ''}Categories: ${c.x.join(', ')}. ` + c.series.map(([n, v]) => `${n}: ${v.join(', ')}`).join('. ');
+  if (c.type === 'pie') return c.charts.map(([y, sl]) => `${y}: ` + sl.map(([l, v]) => `${l} ${v}%`).join(', ')).join('. ');
+  if (c.type === 'table') return c.head.join(' | ') + '. ' + c.rows.map(r => r.join(' | ')).join('. ');
+  if (c.type === 'mixed') return `Bar chart (${c.bar.unit}): ${c.bar.x.map((x, i) => x + ' ' + c.bar.series[0][1][i]).join(', ')}. Pie chart ${c.pie[0]}: ${c.pie[1].map(([l, v]) => l + ' ' + v + '%').join(', ')}.`;
+  if (c.type === 'process') return 'Stages: ' + c.steps.map((x, i) => `${i + 1}. ${x}`).join('; ');
+  if (c.type === 'map') return c.panels.map(([t2, items]) => `${t2}: ` + items.filter(i => i[5]).map(i => `${i[5]} at x${i[1]} y${i[2]} (north is up)`).join('; ')).join('. ');
+  return '';
+}
+export function chartCard(t, withPrompt = true) {
   return `<div class="chart-card">${withPrompt ? `<p class="q-blue">${esc(t.prompt)}</p>` : ''}${chartHTML(t)}<p class="sample-note">Invented data for practice.</p></div>`;
 }
 
 /* ======================= views ======================= */
 function base(sec, crumbsList) { X.setSection(secOf(sec).sec); X.crumbs(crumbsList); }
 
-function hubView() {
-  base('hub', [['Home', '#/'], ['IELTS', '#/ielts']]);
-  const doors = IELTS_SECTIONS.filter(s => s.id !== 'hub');
-  const blurbs = { task1: `${TASK1_TYPES.length} visual types, one 4-paragraph shape`, task2: `${TASK2_TYPES.length} question types, one 6-minute plan`, speaking: `${FRAMES.length} frames for 3 parts, with timing`, vocab: `${VOCAB.reduce((n, g) => n + g.items.length, 0)} phrases tagged for speaking or writing`, play: `${IELTS_GAMES.length} games, each with a learning purpose` };
-  X.view.innerHTML = ihero({ sec: 'hub', eyebrow: 'IELTS Academic · Writing and Speaking', title: 'The corridor <em>to 9</em>', lead: 'Five doors. Each one trains one thing your profile says you need: answer first, choose two ideas, know where to stop, and give every spoken answer a shape.', chips: ['Writing Task 1', 'Writing Task 2', 'Speaking', 'C2 vocabulary'] }) + `
-  <div class="doors">${doors.map((s, i) => `<a class="door" href="${s.href}" data-morph style="--dc:${s.c}"><span class="dnum">0${i + 1}</span><span class="dk"></span><h3>${esc(s.name)}</h3><p>${esc(blurbs[s.id])}</p><span class="dgo">Enter</span></a>`).join('')}</div>
-  ${ititle('Where you stand', 'From your last results (General Training, July 2026). Honest targets, not wishes.')}
-  <div class="igrid g3">
-    <div class="ipanel stand"><span class="big">7.0 → 9</span><h4>Writing</h4><p>The rarest 9 in IELTS. Treat 8.5 as a strong result and 9 as the stretch. Your block is planning, not English.</p></div>
-    <div class="ipanel stand"><span class="big">8.0 → 9</span><h4>Speaking</h4><p>Your closest 9. Keep the fluency, add shape and timing, and remove pauses that search for words.</p></div>
-    <div class="ipanel stand"><span class="big">Academic</span><h4>This section</h4><p>Task 1 here is the Academic version (graphs, tables, maps, processes). Task 2 and Speaking are the same in both tests.</p></div></div>
-  ${ititle('Built around how you learn', 'The same colour code as your copybook. Every page asks you before it tells you.')}
-  <div class="ipanel">${colourKey()}<ul class="rules"><li><b>Answer first.</b> Every writing tool makes you write your answer before you see a model.</li><li><b>Pick two.</b> Never more than two main ideas in Task 2.</li><li><b>Word budget.</b> Task 1: 170 to 190 words. Task 2: 290 to 320 words. Then stop.</li><li><b>Asked, not told.</b> Every page ends with a game that tests you.</li></ul></div>
-  ${ititle('The exam in three lines')}
-  <div class="igrid g3">${EXAM_FACTS.map(([a, b, c]) => `<div class="ipanel fact"><h4>${a}</h4><span class="big sm">${b}</span><p>${esc(c)}</p></div>`).join('')}</div>`;
-}
-
 function task1View() {
   base('task1', [['IELTS', '#/ielts'], ['Task 1', '#/ielts/task1']]);
-  X.view.innerHTML = ihero({ sec: 'task1', eyebrow: 'Writing Task 1 · Academic', title: 'Graphs, tables, <em>maps</em> and processes', lead: 'Seven kinds of visual, one shape. Your job is to select and compare, never to copy every number.', chips: ['20 minutes', '150+ words', 'Overview = band 7 gate'] }) + `
+  X.view.innerHTML = ihero({ sec: 'task1', eyebrow: 'Writing Task 1 · Academic', title: 'Graphs, tables, <em>maps</em> and processes', lead: 'Seven kinds of visual, one shape. Your job is to select and compare, never to copy every number.', chips: ['20 minutes', '150+ words', 'Overview = band 7 gate'] , side: `<div class="side-thumbs">${TASK1_TYPES.map(t => `<a href="#/ielts/task1/${t.id}" title="${esc(t.name)}">${thumb(t)}<span>${esc(t.name)}</span></a>`).join('')}</div>` }) + `
   ${ititle('The 3-minute plan', 'Before you write a word. Same order every time.')}
   <div class="steps4">${TASK1_PLAN.map(([a, t, b], i) => `<div class="ipanel stp"><span class="sn">${i + 1}</span><h4>${a} <small>${t}</small></h4><p>${esc(b)}</p></div>`).join('')}</div>
   ${ititle('The shape: four paragraphs', esc(TASK1_BUDGET))}
@@ -225,7 +159,7 @@ function task1Detail(id) {
       <div class="trap"><b>Trap</b> ${esc(t.trap)}</div></div></div>
   ${ititle('Answer first: write your overview', 'Two sentences, no numbers. Then reveal the model and compare.')}
   <div class="ipanel try"><p class="q-blue">Write the overview for this ${esc(t.name.toLowerCase())}.</p><textarea id="mine" rows="4" placeholder="Overall, ..."></textarea>
-    <div class="row"><button class="ibtn" id="reveal">Reveal the model</button><span class="wc" id="wc">0 words</span></div>
+    <div class="row"><button class="ibtn" id="reveal">Reveal the model</button><button class="ibtn ghost" id="ck">${hasClaude() ? 'Check it with Claude' : 'Copy for Claude'}</button><span class="wc" id="wc">0 words</span></div><div id="ckOut"></div>
     <div class="model" id="model" hidden>${[['Introduction', t.model.intro, 'p-intro'], ['Overview', t.model.overview, 'p-over'], ['Body (first sentences)', t.model.body, 'p-body']].map(([a, b, c]) => `<div class="mp ${c}"><span>${a}</span><p>${esc(b)}</p></div>`).join('')}
       <div class="selfcheck"><b>Check yours:</b> <label><input type="checkbox"> Starts with "Overall"</label><label><input type="checkbox"> No numbers</label><label><input type="checkbox"> Main trend or main change</label><label><input type="checkbox"> A comparison</label></div></div></div>
   ${ititle('Language for this visual')}
@@ -233,11 +167,12 @@ function task1Detail(id) {
   <div class="prevnext"><a class="ibtn ghost" href="#/ielts/task1/${prev.id}">← ${esc(prev.name)}</a><a class="ibtn" href="#/ielts/play/overview" data-morph>Overview Spotter<span>→</span></a><a class="ibtn ghost" href="#/ielts/task1/${next.id}">${esc(next.name)} →</a></div>`;
   const ta = $('#mine'); ta.oninput = () => { $('#wc').textContent = (ta.value.trim().split(/\s+/).filter(Boolean).length) + ' words'; };
   $('#reveal').onclick = () => { if (!ta.value.trim()) { X.toast('Answer first: write your overview, then reveal.'); ta.focus(); return; } $('#model').hidden = false; addXP(5); X.updateMe(); };
+  $('#ck').onclick = () => quickCheck($('#ck'), $('#ckOut'), { kind: 'overview', question: t.prompt, chartData: chartText(t), text: ta.value });
 }
 
 function task2View() {
   base('task2', [['IELTS', '#/ielts'], ['Task 2', '#/ielts/task2']]);
-  X.view.innerHTML = ihero({ sec: 'task2', eyebrow: 'Writing Task 2 · Academic and General', title: 'One answer, <em>two ideas</em>, four paragraphs', lead: 'You write more than others and score less because you tell what you know. A 9 answers the exact question, with one position and two ideas that prove it.', chips: ['40 minutes', '290 to 320 words', 'Counts double'] }) + `
+  X.view.innerHTML = ihero({ sec: 'task2', eyebrow: 'Writing Task 2 · Academic and General', title: 'One answer, <em>two ideas</em>, four paragraphs', lead: 'You write more than others and score less because you tell what you know. A 9 answers the exact question, with one position and two ideas that prove it.', chips: ['40 minutes', '290 to 320 words', 'Counts double'] , side: `<div class="side-stack">${TASK2_TYPES.map((t, i) => `<a href="#/ielts/task2/${t.id}" style="--k:${['#ff3d9a','#ff8a00','#7c3aed','#00c2ff','#a3e635','#ff5e5e'][i]}">${esc(t.name)}</a>`).join('')}</div>` }) + `
   ${ititle('The 6-minute plan', 'From your handbook. Run it with the timer until it is automatic.', ibtn('#/ielts/play/planner', 'Open the timed planner'))}
   <div class="steps5">${SIX_MIN_PLAN.map(([a, s, b], i) => `<div class="ipanel stp"><span class="sn">${i + 1}</span><h4>${a} <small>${s >= 60 ? s / 60 + ' min' : s + ' s'}</small></h4><p>${esc(b)}</p></div>`).join('')}</div>
   ${ititle('The shape and the word budget', 'Total 290 to 320 words, then stop. Longer essays do not score higher; they give you more errors and less time to check.')}
@@ -262,16 +197,17 @@ function task2Detail(id) {
       <h4>Your structure</h4><div class="plan2">${[['Introduction', 'Paraphrase + your answer']].concat(t.plan).concat([['Conclusion', 'Your answer again, in new words']]).map(([a, b]) => `<div><b>${a}</b><span>${esc(b)}</span></div>`).join('')}</div>
       <h4>Thesis formula</h4><p class="formula">${esc(t.thesis)}</p><div class="trap"><b>Trap</b> ${esc(t.trap)}</div></div>
     <div class="ipanel try"><h4>Answer first</h4><p class="q-blue">${esc(t.prompt)}</p><p class="hint">Write your one-sentence answer (thesis). Then reveal a model introduction.</p>
-      <textarea id="mine" rows="4" placeholder="I believe that..."></textarea><div class="row"><button class="ibtn" id="reveal">Reveal the model</button></div>
+      <textarea id="mine" rows="4" placeholder="I believe that..."></textarea><div class="row"><button class="ibtn" id="reveal">Reveal the model</button><button class="ibtn ghost" id="ck">${hasClaude() ? 'Check it with Claude' : 'Copy for Claude'}</button><a class="ibtn ghost" href="#/ielts/mark?task=T2" data-morph>Write the full essay</a></div><div id="ckOut"></div>
       <div class="model" id="model" hidden><div class="mp p-intro"><span>Model introduction</span><p>${esc(t.intro)}</p></div>
       <div class="selfcheck"><b>Check yours:</b> <label><input type="checkbox"> Answers every part</label><label><input type="checkbox"> One clear position</label><label><input type="checkbox"> Names my two reasons</label></div></div></div></div>
   <div class="prevnext"><a class="ibtn ghost" href="#/ielts/task2/${prev.id}">← ${esc(prev.name)}</a><a class="ibtn" href="#/ielts/play/decoder" data-morph>Question Decoder<span>→</span></a><a class="ibtn ghost" href="#/ielts/task2/${next.id}">${esc(next.name)} →</a></div>`;
   $('#reveal').onclick = () => { if (!$('#mine').value.trim()) { X.toast('Answer first: write your thesis, then reveal.'); $('#mine').focus(); return; } $('#model').hidden = false; addXP(5); X.updateMe(); };
+  $('#ck').onclick = () => quickCheck($('#ck'), $('#ckOut'), { kind: 'thesis', question: t.prompt, chartData: '', text: $('#mine').value });
 }
 
 function speakingView() {
   base('speaking', [['IELTS', '#/ielts'], ['Speaking', '#/ielts/speaking']]);
-  X.view.innerHTML = ihero({ sec: 'speaking', eyebrow: 'Speaking · organise your ideas', title: 'Fluent is not enough. <em>Shape it.</em>', lead: 'Four frames, three parts, one decision per question. No more methods than that.', chips: ['A-R', 'STAR', 'Past, Present, Future', 'A-R-E-C'] }) + `
+  X.view.innerHTML = ihero({ sec: 'speaking', eyebrow: 'Speaking · organise your ideas', title: 'Fluent is not enough. <em>Shape it.</em>', lead: 'Four frames, three parts, one decision per question. No more methods than that.', chips: ['A-R', 'STAR', 'Past, Present, Future', 'A-R-E-C'] , side: `<div class="side-frames">${FRAMES.map((f, i) => `<a href="#fr-${f.id}" style="--k:${['#2b6bff','#8b5cf6','#ff2a6d','#ff8a00'][i]}"><b>${esc(f.name)}</b><span>${esc(f.part)}</span></a>`).join('')}</div>` }) + `
   <div class="igrid g3 diag"><div class="ipanel g"><h4>Your strength</h4><p>${esc(SPEAK_DIAGNOSIS.strength)}</p></div><div class="ipanel r"><h4>Your risk</h4><p>${esc(SPEAK_DIAGNOSIS.risk)}</p></div><div class="ipanel b"><h4>The fix</h4><p>${esc(SPEAK_DIAGNOSIS.fix)}</p></div></div>
   ${ititle('The one-second decision', 'Ask these in order. The first yes gives you the frame.')}
   <div class="decider">${FRAME_DECIDER.map(([q, f, id]) => `<div class="dq"><span>${esc(q)}</span><a href="#fr-${id}">${esc(f)}</a></div>`).join('')}</div>
@@ -300,7 +236,7 @@ function vocabView() {
   base('vocab', [['IELTS', '#/ielts'], ['C2 vocabulary', '#/ielts/vocab']]);
   const st = store();
   const all = VOCAB.reduce((n, g) => n + g.items.length, 0);
-  X.view.innerHTML = ihero({ sec: 'vocab', eyebrow: 'C2 vocabulary · speaking and writing', title: 'The <em>exact</em> word, in the right room', lead: esc(VOCAB_TRUTH), chips: [`${all} phrases`, 'W = writing', 'S = speaking', 'B = both'] }) + `
+  X.view.innerHTML = ihero({ sec: 'vocab', eyebrow: 'C2 vocabulary · speaking and writing', title: 'The <em>exact</em> word, in the right room', lead: esc(VOCAB_TRUTH), chips: [`${all} phrases`, 'W = writing', 'S = speaking', 'B = both'] , side: `<div class="side-counts">${[['W', 'Writing'], ['S', 'Speaking'], ['B', 'Both']].map(([k, l]) => `<div><b>${VOCAB.reduce((n, g) => n + g.items.filter(it => it[1] === k).length, 0)}</b><span>${l}</span></div>`).join('')}</div>` }) + `
   <div class="vtools ipanel"><input id="vq" type="text" placeholder="Search a word or a meaning..."><div class="vfilter">${[['', 'All'], ['W', 'Writing'], ['S', 'Speaking'], ['B', 'Both']].map(([k, l]) => `<button data-f="${k}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div><label class="testme"><input type="checkbox" id="vtest"> Test me (hide meanings)</label></div>
   <div class="vgroups-nav">${VOCAB.map(g => `<a href="#vg-${g.id}" style="--k:${g.c}">${esc(g.name)}</a>`).join('')}</div>
   <div id="vlist"></div>
@@ -336,7 +272,7 @@ function vocabView() {
 function playView() {
   base('play', [['IELTS', '#/ielts'], ['Games', '#/ielts/play']]);
   const areas = [...new Set(IELTS_GAMES.map(g => g.area))];
-  X.view.innerHTML = ihero({ sec: 'play', eyebrow: 'IELTS practice games', title: 'Play with a <em>purpose</em>', lead: 'Every game trains one band descriptor and one habit from your profile. If a game cannot say what it trains, it is not here.', chips: [`${IELTS_GAMES.length} games`, 'Writing', 'Speaking', 'Vocabulary', 'Accuracy'] }) +
+  X.view.innerHTML = ihero({ sec: 'play', eyebrow: 'IELTS practice games', title: 'Play with a <em>purpose</em>', lead: 'Every game trains one band descriptor and one habit from your profile. If a game cannot say what it trains, it is not here.', chips: [`${IELTS_GAMES.length} games`, 'Writing', 'Speaking', 'Vocabulary', 'Accuracy'] , side: `<div class="side-counts"><div><b>${IELTS_GAMES.length}</b><span>games</span></div><div><b>${IELTS_GAMES.filter(g => bestScore('i-' + g.id) != null).length}</b><span>played</span></div></div>` }) +
     areas.map(a => `${ititle(esc(a))}<div class="igrid g2">${IELTS_GAMES.filter(g => g.area === a).map(gameCard).join('')}</div>`).join('');
 }
 
@@ -516,26 +452,34 @@ const GAMES_IMPL = {
   },
 
   frames(el) {
-    let timer = null, rec = null, chunks = [], stream = null, wantRec = false;
-    const stopAll = () => { clearInterval(timer); try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} };
+    let timer = null, rec = null, chunks = [], stream = null, wantRec = false, wantDict = canDictate(), dict = null, finalText = '', partial = '';
+    const stopAll = () => { clearInterval(timer); stopSpeaking(); try { dict && dict.stop(); } catch (e) {} try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} };
+    const startDict = () => {
+      finalText = ''; partial = ''; dict = null;
+      if (!wantDict) return;
+      dict = makeDictation({ partial: t => { partial = t; const o = $('#live', el); if (o) o.textContent = (finalText + ' ' + partial).trim(); }, final: t => { finalText = (finalText + ' ' + t).trim(); partial = ''; const o = $('#live', el); if (o) o.textContent = finalText; }, state: st => { if (st === 'denied') { wantDict = false; X.toast('Transcription was not allowed. You can still self-check.'); } } });
+      if (dict) dict.start();
+    };
     const pick = () => {
       stopAll();
       const part = el.dataset.part || '';
       const pool = SPEAK_QUESTIONS.filter(q => !part || q.part === +part);
       const q = pool[Math.floor(Math.random() * pool.length)];
-      el.innerHTML = `<div class="row parts">${['', '1', '2', '3'].map(p => `<button class="pbtn ${p === part ? 'on' : ''}" data-p="${p}">${p ? 'Part ' + p : 'Any part'}</button>`).join('')}<label class="rec"><input type="checkbox" id="wr" ${wantRec ? 'checked' : ''}> Record me</label></div>
-        <p class="step-l">Part ${q.part} · step 1: which frame?</p><p class="q-blue big-q">${esc(q.q)}</p>${q.cues ? `<ul class="cues">${q.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      el.innerHTML = `<div class="row parts">${['', '1', '2', '3'].map(p => `<button class="pbtn ${p === part ? 'on' : ''}" data-p="${p}">${p ? 'Part ' + p : 'Any part'}</button>`).join('')}<label class="rec"><input type="checkbox" id="wd" ${wantDict ? 'checked' : ''} ${canDictate() ? '' : 'disabled'}> Transcribe me${canDictate() ? '' : ' (not in this browser)'}</label><label class="rec"><input type="checkbox" id="wr" ${wantRec ? 'checked' : ''}> Record me</label></div>
+        <p class="step-l">Part ${q.part} · step 1: which frame?</p><div class="qrow"><p class="q-blue big-q">${esc(q.q)}</p><button class="ibtn sm ghost" id="hear">🔊 Hear the examiner</button></div>${q.cues ? `<ul class="cues">${q.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
         <div class="iopts four">${FRAMES.map(f => `<button class="iopt" data-f="${f.id}">${esc(f.name)}</button>`).join('')}</div><div class="iwhy"></div><button class="ibtn inext" hidden>Speak now</button>`;
       $$('.pbtn', el).forEach(b => b.onclick = () => { el.dataset.part = b.dataset.p; pick(); });
       $('#wr', el).onchange = e => { wantRec = e.target.checked; };
+      $('#wd', el).onchange = e => { wantDict = e.target.checked; };
+      $('#hear', el).onclick = () => cspeak(q.q);
       $$('.iopt', el).forEach(b => b.onclick = () => { if (el.dataset.lock) return; el.dataset.lock = 1; const ok = b.dataset.f === q.f; b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $$('.iopt', el).find(x => x.dataset.f === q.f).classList.add('right'); const f = frameById(q.f); $('.iwhy', el).innerHTML = `<b>${esc(f.name)}</b>: ${esc(f.when)}`; $('.iwhy', el).classList.add('show'); $('.inext', el).hidden = false; el._ok = ok; });
-      $('.inext', el).onclick = () => { delete el.dataset.lock; q.part === 2 ? prep(q) : speak(q); };
+      $('.inext', el).onclick = () => { delete el.dataset.lock; if (q.part === 2) prep(q); else { startDict(); speak(q); } };
     };
     const prep = q => {
       const f = frameById(q.f); let left = 60;
       el.innerHTML = `<p class="step-l">Part 2 · 1 minute to prepare · ${esc(f.name)}</p><p class="q-blue">${esc(q.q)}</p><div class="ptime"><span class="pt" id="pt">1:00</span></div><div class="notes">${f.boxes.map((b, i) => `<div style="--k:${BOXC[i]}"><b>${esc(b[0])}</b><textarea rows="3" placeholder="2 or 3 key words"></textarea></div>`).join('')}</div><button class="ibtn lg" id="go">Start speaking</button>`;
-      timer = setInterval(() => { left--; $('#pt', el).textContent = `0:${String(Math.max(0, left)).padStart(2, '0')}`; if (left <= 0) { clearInterval(timer); speak(q, [...$$('.notes textarea', el)].map(t => t.value)); } }, 1000);
-      $('#go', el).onclick = () => { clearInterval(timer); speak(q, [...$$('.notes textarea', el)].map(t => t.value)); };
+      timer = setInterval(() => { left--; $('#pt', el).textContent = `0:${String(Math.max(0, left)).padStart(2, '0')}`; if (left <= 0) { clearInterval(timer); $('#pt', el).classList.add('over'); $('#go', el).textContent = 'Time: start speaking now'; } }, 1000);
+      $('#go', el).onclick = () => { clearInterval(timer); startDict(); speak(q, [...$$('.notes textarea', el)].map(t => t.value)); };
     };
     const speak = async (q, notes = []) => {
       clearInterval(timer);
@@ -543,7 +487,7 @@ const GAMES_IMPL = {
       const marks = f.boxes.map(b => b[2] * k);
       if (wantRec) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); rec = new MediaRecorder(stream); chunks = []; rec.ondataavailable = e => chunks.push(e.data); rec.start(); } catch (e) { rec = null; X.toast('Recording is not available here. Use your phone recorder instead.'); } }
       let t = 0;
-      el.innerHTML = `<p class="step-l">Part ${q.part} · ${esc(f.name)} · ${dur} seconds</p><p class="q-blue">${esc(q.q)}</p><div class="sclock"><div class="sbar">${f.boxes.map((b, i) => `<span style="flex:${((i < f.boxes.length - 1 ? marks[i + 1] : dur) - marks[i])};--k:${BOXC[i]}" data-i="${i}">${esc(b[0])}</span>`).join('')}<i class="needle" id="nd"></i></div><div class="snow" id="snow"></div><div class="ptime"><span class="pt" id="pt">0:00</span><small>/ ${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}</small></div></div><button class="ibtn" id="stop">I've finished</button>`;
+      el.innerHTML = `<p class="step-l">Part ${q.part} · ${esc(f.name)} · ${dur} seconds</p><p class="q-blue">${esc(q.q)}</p><div class="sclock"><div class="sbar">${f.boxes.map((b, i) => `<span style="flex:${((i < f.boxes.length - 1 ? marks[i + 1] : dur) - marks[i])};--k:${BOXC[i]}" data-i="${i}">${esc(b[0])}</span>`).join('')}<i class="needle" id="nd"></i></div><div class="snow" id="snow"></div><div class="ptime"><span class="pt" id="pt">0:00</span><small>/ ${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}</small></div></div>${dict ? '<p class="live" id="live">Listening...</p>' : ''}<button class="ibtn" id="stop">I've finished</button>`;
       const tick = () => {
         const cur = marks.reduce((a, m, i) => t >= m ? i : a, 0); const b = f.boxes[cur];
         $('#snow', el).innerHTML = `<span style="--k:${BOXC[cur]}">${esc(b[0])}</span><p>${esc(b[1])}</p>${notes[cur] ? `<em>Your notes: ${esc(notes[cur])}</em>` : ''}`;
@@ -555,14 +499,26 @@ const GAMES_IMPL = {
       tick(); timer = setInterval(() => { t++; tick(); if (t >= dur + 15) end(q, t, dur); }, 1000);
       $('#stop', el).onclick = () => end(q, t, dur);
     };
-    const end = (q, t, dur) => {
+    const end = async (q, t, dur) => {
       clearInterval(timer);
+      if (dict) { try { await dict.stop(); } catch (e) {} }
+      const transcript = (finalText + ' ' + partial).trim();
       const done = () => {
         const url = chunks.length ? URL.createObjectURL(new Blob(chunks, { type: chunks[0].type || 'audio/webm' })) : '';
         try { stream && stream.getTracks().forEach(tr => tr.stop()); } catch (e) {}
         const ratio = t / dur;
         el.innerHTML = `<p class="step-l">Self-check · you spoke for ${t} seconds (target ${dur})</p><p class="timing ${ratio < .7 ? 'o' : ratio > 1.2 ? 'r' : 'g'}">${ratio < .7 ? 'Too short: add detail in the longest box.' : ratio > 1.2 ? 'Too long: find your stop signal earlier.' : 'On time. Good control.'}</p>${url ? `<audio controls src="${url}"></audio>` : ''}
+          ${transcript || dict ? `<label class="lbl">Transcript (fix obvious recognition slips, not your own mistakes)</label><textarea id="tr" rows="5">${esc(transcript)}</textarea><div class="row"><button class="ibtn" id="mk">${hasClaude() ? 'Mark my answer with Claude' : 'Copy for Claude'}</button></div><div id="mkOut"></div>` : ''}
           <div class="selfcheck big">${['My first sentence answered the question', 'I moved through every box of the frame', 'I stopped close to the time', 'I never stopped to search for a word', 'I used one natural phrase from the C2 bank'].map(c => `<label><input type="checkbox"> ${esc(c)}</label>`).join('')}</div><div class="row"><button class="ibtn" id="save">Save and next question</button></div>`;
+        const mk = $('#mk', el);
+        if (mk) mk.onclick = async () => {
+          const tr = $('#tr', el).value.trim(); if (tr.split(/\s+/).length < 8) { X.toast('The transcript is too short to mark.'); return; }
+          const prompt = speakingPrompt({ part: q.part, question: q.q, frame: frameById(q.f).full, seconds: t, transcript: tr });
+          if (!hasClaude()) { const ok = await copyForClaude(prompt); X.toast(ok ? 'Copied. Paste it into Claude.' : 'Copy is blocked here.'); return; }
+          const out = $('#mkOut', el); out.innerHTML = '<p class="thinking">Claude is marking your answer...</p>';
+          try { const r = await askJSON(prompt); out.innerHTML = resultHTML(r, 'SP'); saveSpeakingMark({ question: q.q, transcript: tr, secs: t, result: r }); addXP(10); X.updateMe(); }
+          catch (e) { out.innerHTML = `<p class="bad">${esc(claudeError(e))}</p>`; }
+        };
         $('#save', el).onclick = () => { const n = $$('.selfcheck input', el).filter(x => x.checked).length; const pct = Math.round((n / 5) * 80 + (el._ok ? 20 : 0)); finish('frames', pct, `${pct}%`); pick(); };
       };
       if (rec && rec.state !== 'inactive') { rec.onstop = done; try { rec.stop(); } catch (e) { done(); } } else done();
@@ -573,21 +529,32 @@ const GAMES_IMPL = {
 };
 
 /* ======================= routes and search ======================= */
+function subnav() {
+  const h = location.hash || '#/ielts', cur = IELTS_SECTIONS.slice().reverse().find(x => x.href === '#/ielts' ? /^#\/ielts($|\?)/.test(h) : h.startsWith(x.href));
+  const nav = document.createElement('nav'); nav.className = 'isubnav'; nav.setAttribute('aria-label', 'IELTS sections');
+  nav.innerHTML = IELTS_SECTIONS.map(x => `<a href="${x.href}" class="${cur && cur.id === x.id ? 'on' : ''}" style="--k:${x.c}" data-morph><i></i>${esc(x.short)}</a>`).join('');
+  X.view.prepend(nav);
+  const on = nav.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
 export function ieltsRoutes(ctx) {
-  X = ctx;
+  X = ctx; initStudy(ctx);
+  const wrap = fn => (...a) => { const r = fn(...a); subnav(); return r; };
   return [
-    [/^#\/ielts$/, hubView], [/^#\/ielts\/task1$/, task1View], [/^#\/ielts\/task1\/([\w-]+)$/, task1Detail],
+    [/^#\/ielts$/, todayView], [/^#\/ielts\/map$/, mapView], [/^#\/ielts\/mark(?:\?(.*))?$/, markView],
+    [/^#\/ielts\/task1$/, task1View], [/^#\/ielts\/task1\/([\w-]+)$/, task1Detail],
     [/^#\/ielts\/task2$/, task2View], [/^#\/ielts\/task2\/([\w-]+)$/, task2Detail], [/^#\/ielts\/speaking$/, speakingView],
     [/^#\/ielts\/vocab$/, vocabView], [/^#\/ielts\/play$/, playView], [/^#\/ielts\/play\/([\w-]+)$/, gameView]
-  ];
+  ].map(([r, fn]) => [r, wrap(fn)]);
 }
 export function ieltsNavKey(key) {
   const m = key.match(/^#\/ielts\/(task1|task2|play)\//); if (m) return '#/ielts/' + m[1];
+  if (key.startsWith('#/ielts/mark')) return '#/ielts/mark';
   return key;
 }
 export function ieltsSearch() {
   return [
     ...IELTS_SECTIONS.map(s => ({ t: s.name, s: 'IELTS', h: s.href, c: s.c, k: 'IELTS' })),
+    ...Object.values(MODULES).map(m => ({ t: m.t, s: 'IELTS Advantage VIP module ' + (SKILLS[m.s] || {}).name, h: '#/ielts/map', c: (SKILLS[m.s] || {}).c || '#fff', k: 'VIP module' })),
     ...TASK1_TYPES.map(t => ({ t: `Task 1: ${t.name}`, s: t.what + ' ' + t.lang.join(' '), h: `#/ielts/task1/${t.id}`, c: '#ffc21a', k: 'IELTS' })),
     ...TASK2_TYPES.map(t => ({ t: `Task 2: ${t.name}`, s: t.spot.join(' ') + ' ' + t.decide, h: `#/ielts/task2/${t.id}`, c: '#8b5cf6', k: 'IELTS' })),
     ...FRAMES.map(f => ({ t: `Speaking frame: ${f.name}`, s: f.full + ' ' + f.when, h: `#/ielts/speaking`, c: '#23afa9', k: 'IELTS' })),
