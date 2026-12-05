@@ -166,7 +166,7 @@ function home() {
   </section>
   <div class="strip">${[.12, .3, .55, 1, .2, 1, .55, .3, .12].map(o => `<i style="--o:${o}"></i>`).join('')}</div>
 
-  <a class="ielts-banner rv" href="#/ielts" data-morph><span class="ib-stripes"></span><span class="ib-copy"><small>IELTS Academic · test Friday 25 December</small><b>${ieltsDayLabel()} <span class="ib-grad">Your day plan is ready.</span></b><em>Your IELTS Advantage catch-up plan, Claude marking, Task 1, Task 2, speaking frames, C2 words and 11 games</em></span><span class="ib-doors">${IELTS_NAV.map(([, , c]) => `<i style="--c:${c}"></i>`).join('')}</span><span class="ib-go">Open my day plan →</span></a>
+  <a class="ielts-banner rv" href="#/ielts" data-morph><span class="ib-stripes"></span><span class="ib-copy"><small>IELTS Academic · day plan</small><b>${ieltsDayLabel()} <span class="ib-grad">Your day plan is ready.</span></b><em>Your IELTS Advantage catch-up plan, Claude marking, Task 1, Task 2, speaking frames, C2 words and 11 games</em></span><span class="ib-doors">${IELTS_NAV.map(([, , c]) => `<i style="--c:${c}"></i>`).join('')}</span><span class="ib-go">Open my day plan →</span></a>
   <div class="section-title"><div><h2>Today's mission</h2><p>Four small things. Real effort, visible to you.</p></div></div>
   <div class="grid g4">
     <a class="card link mission rv" style="--c:#d4ff3a" href="${due.length ? `#/topic/${due[0].id}` : '#/progress'}" data-morph><span class="glow"></span><span class="k">Spaced review</span><h3>${due.length ? `${due.length} topic${due.length > 1 ? 's' : ''} due` : 'Nothing due yet'}</h3><p>${due.length ? esc(topicById(due[0].id)?.title || '') : 'Learn a topic and the app brings it back on day 2, 5, 12 and 30.'}</p><span class="go arrow">Go </span></a>

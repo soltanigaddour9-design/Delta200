@@ -142,7 +142,7 @@ export const EVENTS = {
   FB3: { s: 'FB', t: 'Expert feedback 3: Task 2 discussion essay', mins: 60, u: FBURL, task: 'T2', note: 'At least 96 hours after the previous submission.' },
   FB4: { s: 'FB', t: 'Expert feedback 4: Task 1 Academic (second piece)', mins: 60, u: FBURL, task: 'T1', note: 'At least 96 hours after the previous submission.' },
   FB5: { s: 'FB', t: 'Expert feedback 5: Task 2 problem/solution or advantages', mins: 60, u: FBURL, task: 'T2', note: 'Last one: feedback arrives within 24 to 48 hours.' },
-  BOOK: { s: 'ONE', t: 'Book both 1-1 lessons now (mock test and personalised lesson)', mins: 10, u: VIP + '2-x-1-on-1-lessons/categories/2157729878', note: 'Ask for around 13 December (mock) and 20 December (lesson).' },
+  BOOK: { s: 'ONE', t: 'Book both 1-1 lessons now (mock test and personalised lesson)', mins: 10, u: VIP + '2-x-1-on-1-lessons/categories/2157729878', note: 'Ask for the mock around Day 8 and the lesson around Day 15.' },
   MOCK: { s: 'ONE', t: '1-1 lesson 1: Mock Speaking Test', mins: 30, u: VIP + '2-x-1-on-1-lessons/categories/2157729878' },
   LESSON: { s: 'ONE', t: '1-1 lesson 2: Personalised lesson (your weakest area)', mins: 50, u: VIP + '2-x-1-on-1-lessons/categories/2157729877' },
   LTEST1: { s: 'TEST', t: 'Listening: Are you ready? Full test + analyse every mistake', mins: 105, u: VIP + LIB + '2157696740/posts/2187902458' },
@@ -189,7 +189,7 @@ export const ORIGINAL = [
 
 /* Imported from the VIP dashboard on 5 December 2026: modules marked Complete there. */
 export const VIP_IMPORT = { date: '2026-12-05', done: ['R-SA', 'R-MH', 'R-MC', 'R-TF', 'R-LD', 'R-MN', 'R-MI', 'R-TC'],
-  note: 'Your VIP dashboard on 5 December: Reading 60% (8 question types plus 2 strategy lessons). Writing, Listening, Speaking, Grammar, Vocabulary and Pronunciation: 0%.' };
+  note: 'Your VIP dashboard when this plan was made: Reading 60% (8 question types plus 2 strategy lessons). Writing, Listening, Speaking, Grammar, Vocabulary and Pronunciation: 0%.' };
 
 /* ===================== Catch-up plan (from 5 December) =====================
    The original plan assumed Weeks 1 to 7 were done. They were not, so the remaining
